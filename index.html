@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dinshunoslik fanidan krossvord</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        h3 {
+            color: #7f8c8d;
+            margin-bottom: 25px;
+            font-weight: 400;
+        }
+
+        .container {
+            display: flex;
+            gap: 40px;
+            max-width: 1200px;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        /* Setka 19x19 o'lchamga kengaytirildi, shunda Globallashuv to'liq sig'adi */
+        .crossword-grid {
+            display: grid;
+            grid-template-columns: repeat(19, 36px);
+            grid-template-rows: repeat(19, 36px);
+            gap: 2px;
+            background-color: #bdc3c7;
+            padding: 3px;
+            border-radius: 6px;
+        }
+
+        .cell {
+            background-color: #2c3e50;
+            position: relative;
+            width: 36px;
+            height: 36px;
+        }
+
+        .cell.active {
+            background-color: #ffffff;
+        }
+
+        .cell input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            text-align: center;
+            font-size: 16px;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: transparent;
+            outline: none;
+        }
+
+        .cell .number {
+            position: absolute;
+            top: 1px;
+            left: 2px;
+            font-size: 10px;
+            color: #2c3e50;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .questions {
+            width: 450px;
+        }
+
+        .questions h2 {
+            color: #2c3e50;
+            font-size: 18px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+            margin-top: 20px;
+        }
+
+        .question-item {
+            margin-bottom: 12px;
+            line-height: 1.4;
+            font-size: 14.5px;
+        }
+
+        .question-item strong {
+            color: #3498db;
+            margin-right: 5px;
+        }
+
+        .buttons-container {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-check {
+            background-color: #2ecc71;
+            color: white;
+        }
+
+        .btn-check:hover {
+            background-color: #27ae60;
+        }
+
+        .btn-hint {
+            background-color: #f1c40f;
+            color: #2c3e50;
+        }
+
+        .btn-hint:hover {
+            background-color: #f39c12;
+        }
+
+        .btn:disabled {
+            background-color: #bdc3c7 !important;
+            color: #7f8c8d !important;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        #result {
+            margin-top: 15px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Axborotlashgan jamiyat va uning istiqbollari</h1>
+    <h3>Dinshunoslik fanidan krossvord</h3>
+
+    <div class="container">
+        <div class="crossword-grid" id="grid"></div>
+
+        <div class="questions">
+            <h2>Yotiqchasiga (Gorizontal)</h2>
+            <div class="question-item"><strong>1.</strong> Jamiyat taraqqiyotini "Uchinchi toʻlqin" (axborot asri) sifatida talqin qilgan taniqli sotsiolog olim.</div>
+            <div class="question-item"><strong>2.</strong> Virtual makonda insonning axloqiy, diniy va ma'naviy mas'uliyat qoidalari.</div>
+            <div class="question-item"><strong>3.</strong> Axborotlashgan jamiyatda eng asosiy strategik va ma'naviy boylik/manba.</div>
+            
+            <h2>Tikiga (Vertikal)</h2>
+            <div class="question-item"><strong>4.</strong> Axborot asrida global tarmoqlar orqali dinlar va madaniyatlarning dunyo miqyosida integratsiyalashuv jarayoni.</div>
+            <div class="question-item"><strong>5.</strong> Axborot tarqalishining eng yirik global texnik asosi.</div>
+        </div>
+    </div>
+
+    <div class="buttons-container">
+        <button class="btn btn-check" onclick="checkCrossword()">Tekshirish</button>
+        <button class="btn btn-hint" id="hintBtn" onclick="showHint()">Yordam (3 soniya)</button>
+    </div>
+    
+    <div id="result"></div>
+
+    <script>
+        const SIZE = 19; // Kengaytirilgan o'lcham
+        const gridData = {};
+
+        const words = [
+            // 5. INTERNET: Vertikal. Qator 2-9, Ustun 4
+            { word: "INTERNET", row: 2, col: 4, dir: "V", num: 5 },
+            
+            // 2. ETIKA: Gorizontal. Qator 5, Ustun 4-8
+            { word: "ETIKA", row: 5, col: 4, dir: "H", num: 2 },
+            
+            // 1. TOFFLER: Gorizontal. Qator 9, Ustun 4-10
+            { word: "TOFFLER", row: 9, col: 4, dir: "H", num: 1 },
+            
+            // 4. GLOBALLASHUV: Vertikal. Qator 8-19, Ustun 8
+            // Endi qator 19 gacha to'liq tushadi (Hech qaysi harf qirqilmaydi)
+            { word: "GLOBALLASHUV", row: 8, col: 8, dir: "V", num: 4 },
+            
+            // 3. RESURS: Vertikal. Qator 9-14, Ustun 10
+            { word: "RESURS", row: 9, col: 10, dir: "V", num: 3 }
+        ];
+
+        // So'zlarni xaritalash
+        words.forEach(w => {
+            for (let i = 0; i < w.word.length; i++) {
+                let r = w.dir === "V" ? w.row + i : w.row;
+                let c = w.dir === "H" ? w.col + i : w.col;
+                let key = `${r}-${c}`;
+
+                if (!gridData[key]) {
+                    gridData[key] = { char: w.word[i], num: null };
+                }
+                if (i === 0) {
+                    gridData[key].num = gridData[key].num ? gridData[key].num + "/" + w.num : w.num;
+                }
+            }
+        });
+
+        // Setkani chizish
+        const gridContainer = document.getElementById('grid');
+
+        for (let r = 1; r <= SIZE; r++) {
+            for (let c = 1; c <= SIZE; c++) {
+                const cellObj = gridData[`${r}-${c}`];
+                const cellDiv = document.createElement('div');
+                cellDiv.classList.add('cell');
+
+                if (cellObj) {
+                    cellDiv.classList.add('active');
+                    
+                    if (cellObj.num) {
+                        const numSpan = document.createElement('span');
+                        numSpan.classList.add('number');
+                        numSpan.innerText = cellObj.num;
+                        cellDiv.appendChild(numSpan);
+                    }
+
+                    const input = document.createElement('input');
+                    input.setAttribute('maxlength', '1');
+                    input.dataset.correct = cellObj.char;
+                    
+                    input.addEventListener('input', function() {
+                        this.value = this.value.toUpperCase();
+                    });
+
+                    cellDiv.appendChild(input);
+                }
+                gridContainer.appendChild(cellDiv);
+            }
+        }
+
+        // Yordam tizimi cheklovi
+        document.addEventListener("DOMContentLoaded", () => {
+            if (localStorage.getItem("perfectCrosswordHint") === "true") {
+                const hintBtn = document.getElementById("hintBtn");
+                hintBtn.disabled = true;
+                hintBtn.innerText = "Yordamdan foydalanilgan";
+            }
+        });
+
+        function showHint() {
+            const hintButton = document.getElementById("hintBtn");
+            const inputs = document.querySelectorAll('.cell.active input');
+
+            hintButton.disabled = true;
+            hintButton.innerText = "Yordamdan foydalanilgan";
+            localStorage.setItem("perfectCrosswordHint", "true");
+
+            inputs.forEach(input => {
+                input.value = input.dataset.correct;
+                input.style.backgroundColor = "#eaf2f8";
+            });
+
+            setTimeout(() => {
+                inputs.forEach(input => {
+                    input.value = "";
+                    input.style.backgroundColor = "transparent";
+                });
+            }, 3000);
+        }
+
+        function checkCrossword() {
+            const inputs = document.querySelectorAll('.cell.active input');
+            let allCorrect = true;
+
+            inputs.forEach(input => {
+                if (input.value.toUpperCase() === input.dataset.correct) {
+                    input.style.backgroundColor = '#e8f8f5';
+                    input.style.color = '#2ecc71'; 
+                } else {
+                    input.style.backgroundColor = '#fce4d6';
+                    input.style.color = '#e74c3c'; 
+                    allCorrect = false;
+                }
+            });
+
+            const resultDiv = document.getElementById('result');
+            if (allCorrect) {
+                resultDiv.innerHTML = "Ajoyib! Endi krossvord 100% to'liq va benuqson ishladi! 🎉";
+                resultDiv.style.color = "#2ecc71";
+            } else {
+                resultDiv.innerHTML = "Xatoliklar bor, qaytadan tekshirib ko'ring.";
+                resultDiv.style.color = "#e74c3c";
+            }
+        }
+    </script>
+</body>
+</html>
